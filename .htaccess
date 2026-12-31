@@ -1,0 +1,36 @@
+# Gateway Education Services - Apache Configuration
+
+# Disable directory listing
+Options -Indexes
+
+# Protect .env and dotfiles
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Protect database and sql files
+<FilesMatch "\.(sql|bak|log|env)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Protect data directory
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^data/ - [F,L]
+</IfModule>
+RedirectMatch 403 ^/data/
+
+# Default charset
+AddDefaultCharset UTF-8

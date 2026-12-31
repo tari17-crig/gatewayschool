@@ -1,50 +1,83 @@
 <?php
-/**
- * Gateway Education Services - Contact Form Processor
- * Migrated to Supabase (REST API)
- * Bug fixed: Properly captures and saves the sender's email address.
- */
+
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
 
-// Include Supabase REST configuration
-require_once 'supabase_rest_config.php';
+require_once __DIR__ . '/supabase_rest_config.php';
+require_once __DIR__ . '/admin/models/InquiryManager.php';
+require_once __DIR__ . '/mailer.php';
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    // Sanitize and collect form inputs
-    $name    = isset($_POST['name']) ? trim($_POST['name']) : '';
-    $email   = isset($_POST['email']) ? trim($_POST['email']) : '';
-    $phone   = isset($_POST['phone']) ? trim($_POST['phone']) : '';
-    $subject = isset($_POST['subject']) ? trim($_POST['subject']) : '';
-    $message = isset($_POST['message']) ? trim($_POST['message']) : '';
+$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
+    || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
+    || (isset($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false);
 
-    // Basic validation
-    if (empty($name) || empty($email) || empty($message)) {
-        die("Please fill in all required fields (Name, Email, and Message).");
-    }
-
-    $data = [
-        'name'            => $name,
-        'email'           => $email,
-        'phone'           => $phone,
-        'subject'         => $subject,
-        'message'         => $message,
-        'submission_date' => date('c') // ISO 8601 UTC timestamp
-    ];
-
-    $result = supabase_insert('contacts', $data);
-
-    if ($result['success']) {
-        // Successfully submitted
-        header("Location: contact-thank-you.html");
+function respondContact(bool $success, string $message, int $statusCode = 200, bool $isAjax = false)
+{
+    http_response_code($statusCode);
+    if ($isAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => $success, 'message' => $message]);
         exit();
-    } else {
-        error_log("Supabase Contact insert failed: " . $result['error']);
-        die("<h3>Message submission failed</h3><p>" . htmlspecialchars($result['error']) . "</p><p><a href='contactus.html'>Return to form</a></p>");
     }
-} else {
-    // If accessed directly without POST
-    header("Location: contactus.html");
+    if ($success) {
+        header("Location: contact-thank-you.html");
+    } else {
+        header("Location: error.html?error=" . urlencode($message));
+    }
     exit();
 }
-?>
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Location: contactus.html", true, 302);
+    exit();
+}
+
+$input = $_POST;
+$contentType = $_SERVER["CONTENT_TYPE"] ?? '';
+if (strpos($contentType, 'application/json') !== false) {
+    $raw = !empty($GLOBALS['__mock_raw_input']) ? $GLOBALS['__mock_raw_input'] : file_get_contents('php://input');
+    $decoded = json_decode($raw, true);
+    if (is_array($decoded)) {
+        $input = array_merge($input, $decoded);
+    }
+}
+
+$name    = trim($input['name'] ?? '');
+$email   = trim($input['email'] ?? '');
+$phone   = trim($input['phone'] ?? '');
+$subject = trim($input['subject'] ?? '');
+$message = trim($input['message'] ?? '');
+
+$errors = [];
+if (empty($name)) {
+    $errors[] = 'Name is required.';
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $errors[] = 'Valid email is required.';
+}
+if (empty($message)) {
+    $errors[] = 'Message is required.';
+}
+
+if (!empty($errors)) {
+    respondContact(false, implode(' ', $errors), 400, $isAjax);
+}
+
+$data = [
+    'name'            => $name,
+    'email'           => $email,
+    'phone'           => $phone,
+    'subject'         => $subject,
+    'message'         => $message,
+    'submission_date' => date('c'),
+    'status'          => 'unread'
+];
+
+$inquiryManager = new InquiryManager();
+$inquiryManager->recordContact($data);
+
+if (function_exists('send_contact_notification')) {
+    send_contact_notification($data);
+}
+
+respondContact(true, 'Message sent successfully.', 200, $isAjax);

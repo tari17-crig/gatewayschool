@@ -63,6 +63,13 @@ CREATE POLICY "Allow authenticated read admissions"
     TO authenticated
     USING (true);
 
+DROP POLICY IF EXISTS "Allow anon read admissions" ON public.admissions;
+CREATE POLICY "Allow anon read admissions"
+    ON public.admissions
+    FOR SELECT
+    TO anon
+    USING (true);
+
 -- 6. Policies for Contacts
 -- Allow anyone (public/anon key) to submit contact messages
 DROP POLICY IF EXISTS "Allow public insert to contacts" ON public.contacts;
@@ -79,6 +86,17 @@ CREATE POLICY "Allow authenticated read contacts"
     FOR SELECT
     TO authenticated
     USING (true);
+
+DROP POLICY IF EXISTS "Allow anon read contacts" ON public.contacts;
+CREATE POLICY "Allow anon read contacts"
+    ON public.contacts
+    FOR SELECT
+    TO anon
+    USING (true);
+
+-- Grants for admissions and contacts API roles
+GRANT ALL ON public.admissions TO anon, authenticated, service_role;
+GRANT ALL ON public.contacts TO anon, authenticated, service_role;
 
 -- 7. Create the newsletter_subscribers table (for newsletter subscriptions)
 CREATE TABLE IF NOT EXISTS public.newsletter_subscribers (
@@ -129,8 +147,34 @@ GRANT ALL ON public.newsletter_subscribers TO anon, authenticated, service_role;
 GRANT ALL ON public.newsletters TO anon, authenticated, service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
 
+-- 12. Create the site_settings table (for website information updates via admin portal)
+CREATE TABLE IF NOT EXISTS public.site_settings (
+    id VARCHAR(50) PRIMARY KEY,
+    content JSONB NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now())
+);
+
+ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Allow anon read site_settings" ON public.site_settings;
+CREATE POLICY "Allow anon read site_settings"
+    ON public.site_settings
+    FOR SELECT
+    TO anon, authenticated
+    USING (true);
+
+DROP POLICY IF EXISTS "Allow authenticated write site_settings" ON public.site_settings;
+CREATE POLICY "Allow authenticated write site_settings"
+    ON public.site_settings
+    FOR ALL
+    TO authenticated, service_role
+    USING (true);
+
+GRANT ALL ON public.site_settings TO anon, authenticated, service_role;
+
 -- Comments for documentation inside Supabase
 COMMENT ON TABLE public.admissions IS 'Stores student admissions applications submitted via the website';
 COMMENT ON TABLE public.contacts IS 'Stores contact form inquiries submitted via the website';
 COMMENT ON TABLE public.newsletter_subscribers IS 'Stores newsletter email subscriptions submitted via the website';
 COMMENT ON VIEW public.newsletters IS 'Compatibility view for newsletter_subscribers';
+COMMENT ON TABLE public.site_settings IS 'Stores dynamic website information configured via the admin model';

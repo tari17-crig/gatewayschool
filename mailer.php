@@ -1,6 +1,6 @@
 <?php
 /**
- * Gateway Education Services - Email Dispatcher & SMTP Client
+ * Ernest Gateway Education Services - Email Dispatcher & SMTP Client
  * 
  * Supports:
  * 1. Direct SMTP with TLS/SSL encryption (Gmail, Brevo, SendGrid, custom SMTP).
@@ -11,23 +11,25 @@
 error_reporting(E_ALL);
 
 // Load .env file if available
-function load_env_file($filePath) {
-    if (!file_exists($filePath)) {
-        return;
-    }
-    $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    foreach ($lines as $line) {
-        $line = trim($line);
-        if ($line === '' || strpos($line, '#') === 0) {
-            continue;
+if (!function_exists('load_env_file')) {
+    function load_env_file($filePath) {
+        if (!file_exists($filePath)) {
+            return;
         }
-        if (strpos($line, '=') !== false) {
-            list($key, $val) = explode('=', $line, 2);
-            $key = trim($key);
-            $val = trim($val);
-            $val = trim($val, "\"'");
-            putenv("$key=$val");
-            $_ENV[$key] = $val;
+        $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || strpos($line, '#') === 0) {
+                continue;
+            }
+            if (strpos($line, '=') !== false) {
+                list($key, $val) = explode('=', $line, 2);
+                $key = trim($key);
+                $val = trim($val);
+                $val = trim($val, "\"'");
+                putenv("$key=$val");
+                $_ENV[$key] = $val;
+            }
         }
     }
 }
@@ -56,10 +58,21 @@ function get_mail_config() {
         'smtp_user'        => $get('SMTP_USER', ''),
         'smtp_pass'        => $get('SMTP_PASS', ''),
         'from_email'       => $get('SMTP_FROM_EMAIL', 'taritech17@gmail.com'),
-        'from_name'        => $get('SMTP_FROM_NAME', 'Gateway Education Services'),
+        'from_name'        => $get('SMTP_FROM_NAME', 'Ernest Gateway Education Services'),
         'reply_to'         => $get('SMTP_REPLY_TO', 'taritech17@gmail.com'),
         'site_url'         => $get('SITE_URL', 'http://localhost:8000')
     ];
+}
+
+/**
+ * Global mock mail handler for automated testing.
+ * @var callable|null
+ */
+$GLOBALS['__mailer_mock_handler'] = null;
+
+function mailer_set_mock_handler(?callable $handler): void
+{
+    $GLOBALS['__mailer_mock_handler'] = $handler;
 }
 
 /**
@@ -79,11 +92,48 @@ function send_email($to, $subject, $htmlContent, $plainText = '') {
         $plainText = strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $htmlContent));
     }
 
-    $result = [
-        'success' => false,
-        'method'  => 'none',
-        'error'   => null
-    ];
+    try {
+        if (isset($GLOBALS['__mailer_mock_handler']) && is_callable($GLOBALS['__mailer_mock_handler'])) {
+            $mockRes = call_user_func($GLOBALS['__mailer_mock_handler'], $to, $subject, $htmlContent, $plainText);
+            $result = [
+                'success' => $mockRes['success'] ?? true,
+                'method'  => $mockRes['method'] ?? 'mock',
+                'error'   => $mockRes['error'] ?? null
+            ];
+            log_sent_email([
+                'to'      => $to,
+                'subject' => $subject,
+                'from'    => $config['from_email'],
+                'method'  => $result['method'],
+                'success' => $result['success'],
+                'error'   => $result['error'],
+                'sent_at' => date('c'),
+                'preview' => substr(strip_tags($htmlContent), 0, 200) . '...'
+            ]);
+            return $result;
+        }
+
+        if (getenv('MAILER_MOCK_MODE') === 'true' || getenv('MAILER_MOCK_MODE') === '1' ||
+            (isset($_ENV['MAILER_MOCK_MODE']) && ($_ENV['MAILER_MOCK_MODE'] === 'true' || $_ENV['MAILER_MOCK_MODE'] === '1'))) {
+            $result = ['success' => true, 'method' => 'mock', 'error' => null];
+            log_sent_email([
+                'to'      => $to,
+                'subject' => $subject,
+                'from'    => $config['from_email'],
+                'method'  => 'mock',
+                'success' => true,
+                'error'   => null,
+                'sent_at' => date('c'),
+                'preview' => substr(strip_tags($htmlContent), 0, 200) . '...'
+            ]);
+            return $result;
+        }
+
+        $result = [
+            'success' => false,
+            'method'  => 'none',
+            'error'   => null
+        ];
 
     // 1. Attempt HTTPS Webhook (e.g. Google Apps Script Web App - bypasses all port blocks on Render)
     if (!empty($config['mail_webhook_url'])) {
@@ -158,11 +208,18 @@ function send_email($to, $subject, $htmlContent, $plainText = '') {
     // 5. Fallback to native PHP mail() if SMTP/APIs not configured or failed
     if (!$result['success']) {
         $boundary = "----=_Part_" . md5(uniqid(time(), true));
+        $fromEmailParts = explode('@', $config['from_email'] ?? 'gatewayeducationservices.sc.ug');
+        $msgDomain = count($fromEmailParts) > 1 ? end($fromEmailParts) : 'gatewayeducationservices.sc.ug';
+        $messageId = sprintf("<%s.%s@%s>", bin2hex(random_bytes(8)), time(), $msgDomain);
+
         $headers  = "From: " . encode_mime_header($config['from_name']) . " <" . $config['from_email'] . ">\r\n";
         $headers .= "Reply-To: <" . $config['reply_to'] . ">\r\n";
+        $headers .= "Date: " . date('r') . "\r\n";
+        $headers .= "Message-ID: {$messageId}\r\n";
+        $headers .= "X-Mailer: ErnestGatewayMailer/1.0\r\n";
+        $headers .= "Auto-Submitted: auto-generated\r\n";
         $headers .= "MIME-Version: 1.0\r\n";
         $headers .= "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n";
-        $headers .= "X-Mailer: PHP/" . phpversion() . "\r\n";
 
         $body  = "--{$boundary}\r\n";
         $body .= "Content-Type: text/plain; charset=UTF-8\r\n";
@@ -202,6 +259,25 @@ function send_email($to, $subject, $htmlContent, $plainText = '') {
     ]);
 
     return $result;
+    } catch (Throwable $e) {
+        error_log("Unhandled mailer exception: " . $e->getMessage());
+        $result = [
+            'success' => false,
+            'method'  => 'failed',
+            'error'   => $e->getMessage()
+        ];
+        log_sent_email([
+            'to'      => $to,
+            'subject' => $subject,
+            'from'    => $config['from_email'] ?? 'unknown',
+            'method'  => 'failed',
+            'success' => false,
+            'error'   => $e->getMessage(),
+            'sent_at' => date('c'),
+            'preview' => substr(strip_tags($htmlContent), 0, 200) . '...'
+        ]);
+        return $result;
+    }
 }
 
 /**
@@ -423,11 +499,18 @@ function send_smtp_socket($to, $subject, $htmlContent, $plainText, array $config
         $sendCommand("DATA", 354);
 
         $boundary = "----=_Part_" . md5(uniqid(time(), true));
+        $fromEmailParts = explode('@', $config['from_email'] ?? 'gatewayeducationservices.sc.ug');
+        $msgDomain = count($fromEmailParts) > 1 ? end($fromEmailParts) : 'gatewayeducationservices.sc.ug';
+        $messageId = sprintf("<%s.%s@%s>", bin2hex(random_bytes(8)), time(), $msgDomain);
+
         $msgHeaders  = "To: <{$to}>\r\n";
         $msgHeaders .= "From: " . encode_mime_header($config['from_name']) . " <{$config['from_email']}>\r\n";
         $msgHeaders .= "Reply-To: <{$config['reply_to']}>\r\n";
         $msgHeaders .= "Subject: " . encode_mime_header($subject) . "\r\n";
         $msgHeaders .= "Date: " . date('r') . "\r\n";
+        $msgHeaders .= "Message-ID: {$messageId}\r\n";
+        $msgHeaders .= "X-Mailer: ErnestGatewayMailer/1.0\r\n";
+        $msgHeaders .= "Auto-Submitted: auto-generated\r\n";
         $msgHeaders .= "MIME-Version: 1.0\r\n";
         $msgHeaders .= "Content-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n\r\n";
 
@@ -498,7 +581,7 @@ function get_newsletter_confirmation_html($recipientEmail) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Subscription Confirmed - Gateway Education Services</title>
+    <title>Subscription Confirmed - Ernest Gateway Education Services</title>
     <style>
         body {
             margin: 0;
@@ -636,7 +719,7 @@ function get_newsletter_confirmation_html($recipientEmail) {
         <!-- Header -->
         <div class="email-header">
             <span class="school-badge">Official Confirmation</span>
-            <h1>Gateway Education Services</h1>
+            <h1>Ernest Gateway Education Services</h1>
             <p>Nurturing Creative, Critical Thinkers in Uganda</p>
         </div>
 
@@ -644,7 +727,7 @@ function get_newsletter_confirmation_html($recipientEmail) {
         <div class="email-body">
             <h2 class="welcome-title">Welcome to Our Newsletter Community! 🎉</h2>
             <p>Hello,</p>
-            <p>Thank you for subscribing to the <strong>Gateway Education Services</strong> newsletter with your email: <strong>{$recipientEmail}</strong>.</p>
+            <p>Thank you for subscribing to the <strong>Ernest Gateway Education Services</strong> newsletter with your email: <strong>{$recipientEmail}</strong>.</p>
             <p>Your subscription is now confirmed! You will be among the first to receive updates about our academic programs, admissions deadlines, campus events, and student achievements.</p>
 
             <div class="highlight-card">
@@ -670,9 +753,9 @@ function get_newsletter_confirmation_html($recipientEmail) {
 
         <!-- Footer -->
         <div class="email-footer">
-            <p style="margin: 0 0 6px 0;">&copy; {$year} Gateway Education Services. All rights reserved.</p>
+            <p style="margin: 0 0 6px 0;">&copy; {$year} Ernest Gateway Education Services. All rights reserved.</p>
             <p style="margin: 0 0 6px 0;">Entebbe Katabi, Plot 198, P.O.BOX 700285 Entebbe, Uganda</p>
-            <p class="footer-note">You received this email because this email address was subscribed to updates at <a href="{$siteUrl}">Gateway Education Services</a>. If you did not make this request, you can simply ignore this email.</p>
+            <p class="footer-note">You received this email because this email address was subscribed to updates at <a href="{$siteUrl}">Ernest Gateway Education Services</a>. If you did not make this request, you can simply ignore this email.</p>
         </div>
     </div>
 </body>
@@ -684,15 +767,143 @@ HTML;
  * High-level function to send the newsletter confirmation email.
  */
 function send_newsletter_confirmation($recipientEmail) {
-    $subject = 'Subscription Confirmed - Gateway Education Services Newsletter';
+    $subject = 'Subscription Confirmed - Ernest Gateway Education Services Newsletter';
     $htmlContent = get_newsletter_confirmation_html($recipientEmail);
-    $plainText = "Welcome to Gateway Education Services Newsletter!\n\n"
+    $plainText = "Welcome to Ernest Gateway Education Services Newsletter!\n\n"
         . "Thank you for subscribing with {$recipientEmail}.\n\n"
         . "Your subscription is now confirmed. You will receive the latest updates, admissions news, and announcements.\n\n"
-        . "Gateway Education Services\n"
+        . "Ernest Gateway Education Services\n"
         . "Kawuku-Bwerenga, Entebbe, Uganda\n"
         . "Phone: +256 7098 01 722 / +256 760 8679 60\n"
         . "Website: " . (getenv('SITE_URL') ?: 'http://localhost:8000') . "\n";
 
     return send_email($recipientEmail, $subject, $htmlContent, $plainText);
+}
+
+/**
+ * Sends transactional admission confirmation email to applicant/parent.
+ */
+function send_admission_confirmation(array $data): array
+{
+    $studentName = trim(($data['firstname'] ?? '') . ' ' . ($data['surname'] ?? ''));
+    $classApplied = htmlspecialchars($data['classapplied'] ?? 'Not specified', ENT_QUOTES, 'UTF-8');
+    $parentName = htmlspecialchars($data['parentname'] ?? 'Parent / Guardian', ENT_QUOTES, 'UTF-8');
+    $recipientEmail = trim($data['email'] ?? '');
+    $year = date('Y');
+    $config = get_mail_config();
+    $siteUrl = rtrim($config['site_url'], '/');
+
+    if (empty($recipientEmail)) {
+        return ['success' => false, 'method' => 'none', 'error' => 'Missing applicant email address'];
+    }
+
+    $subject = "Admission Application Received - Ernest Gateway Education Services ({$studentName})";
+
+    $htmlContent = <<<HTML
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Admission Application Confirmed</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f7f4; margin: 0; padding: 20px; color: #2c3e50; }
+.card { max-width: 600px; margin: 0 auto; background: #fff; border-radius: 10px; border: 1px solid #e1e8e2; overflow: hidden; }
+.header { background: linear-gradient(135deg, #0f3d13 0%, #1b5e20 50%, #2e7d32 100%); color: #fff; padding: 30px; text-align: center; }
+.body { padding: 30px; }
+.badge { display: inline-block; background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 12px; text-transform: uppercase; }
+.details { background: #f1f8f3; border-left: 4px solid #43a047; padding: 15px 20px; border-radius: 6px; margin: 20px 0; }
+.footer { background: #0f2b12; color: #a5d6a7; padding: 20px; text-align: center; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <span class="badge">Official Admission Acknowledgement</span>
+        <h2>Ernest Gateway Education Services</h2>
+    </div>
+    <div class="body">
+        <h3>Dear {$parentName},</h3>
+        <p>Thank you for submitting an admission application for <strong>{$studentName}</strong> to Ernest Gateway Education Services.</p>
+        <div class="details">
+            <p><strong>Student Name:</strong> {$studentName}</p>
+            <p><strong>Class Applied:</strong> {$classApplied}</p>
+            <p><strong>Submission Reference Date:</strong> " . date('F j, Y') . "</p>
+        </div>
+        <h4>Next Steps in the Admissions Process:</h4>
+        <ol>
+            <li><strong>Review:</strong> Our admissions team is currently reviewing the submitted details.</li>
+            <li><strong>Assessment / Interview:</strong> We will contact you at your phone number to arrange an interview date and campus tour.</li>
+            <li><strong>Required Documents:</strong> Please ensure you have previous academic reports and birth documentation ready.</li>
+        </ol>
+        <p>If you have any questions, reach out to our admissions office at info@gatewayeducationservices.sc.ug.</p>
+    </div>
+    <div class="footer">
+        &copy; {$year} Ernest Gateway Education Services, Entebbe, Uganda.
+    </div>
+</div>
+</body>
+</html>
+HTML;
+
+    $plainText = "Admission Application Received - Ernest Gateway Education Services\n\n"
+        . "Dear {$parentName},\n"
+        . "We have successfully received your application for {$studentName} ({$classApplied}).\n"
+        . "Our admissions team will review your application and contact you for the next steps.\n\n"
+        . "Ernest Gateway Education Services\nCampus: Kawuku-Bwerenga, Entebbe, Uganda\n";
+
+    return send_email($recipientEmail, $subject, $htmlContent, $plainText);
+}
+
+/**
+ * Sends administrative alert on new admission submission.
+ */
+function send_admission_admin_alert(array $data): array
+{
+    $config = get_mail_config();
+    $adminEmail = $config['from_email'] ?: 'taritech17@gmail.com';
+    $studentName = trim(($data['firstname'] ?? '') . ' ' . ($data['surname'] ?? ''));
+    $subject = "New Admission Application: {$studentName} (" . ($data['classapplied'] ?? 'General') . ")";
+
+    $htmlContent = "<h2>New Student Admission Submitted</h2><table border='1' cellpadding='8' style='border-collapse:collapse;'>";
+    foreach ($data as $key => $val) {
+        $htmlContent .= "<tr><td><strong>" . htmlspecialchars($key) . "</strong></td><td>" . htmlspecialchars((string)$val) . "</td></tr>";
+    }
+    $htmlContent .= "</table>";
+
+    $plainText = "New Admission Application:\n" . print_r($data, true);
+    return send_email($adminEmail, $subject, $htmlContent, $plainText);
+}
+
+/**
+ * Sends notification emails for contact inquiries (sender acknowledgement and admin alert).
+ */
+function send_contact_notification(array $data): array
+{
+    $config = get_mail_config();
+    $adminEmail = $config['from_email'] ?: 'taritech17@gmail.com';
+    $userEmail = trim($data['email'] ?? '');
+    $name = htmlspecialchars($data['name'] ?? 'Friend', ENT_QUOTES, 'UTF-8');
+    $subjectText = htmlspecialchars($data['subject'] ?? 'Website Inquiry', ENT_QUOTES, 'UTF-8');
+    $messageText = nl2br(htmlspecialchars($data['message'] ?? '', ENT_QUOTES, 'UTF-8'));
+
+    // 1. User acknowledgement
+    $userAck = ['success' => false, 'method' => 'none', 'error' => 'No user email'];
+    if (!empty($userEmail)) {
+        $subject = "We Received Your Inquiry: {$subjectText} - Ernest Gateway Education Services";
+        $html = "<p>Dear {$name},</p><p>Thank you for reaching out to Ernest Gateway Education Services. We have received your message:</p><blockquote>{$messageText}</blockquote><p>Our team will get back to you shortly.</p>";
+        $plain = "Dear {$name},\nThank you for contacting Ernest Gateway Education Services. We have received your inquiry:\n{$data['message']}\nOur team will reply shortly.";
+        $userAck = send_email($userEmail, $subject, $html, $plain);
+    }
+
+    // 2. Admin alert
+    $adminSubject = "New Website Contact Inquiry: {$subjectText} from {$name}";
+    $adminHtml = "<h3>New Website Contact Form Submission</h3><p><strong>Name:</strong> {$name}</p><p><strong>Email:</strong> {$userEmail}</p><p><strong>Phone:</strong> " . htmlspecialchars($data['phone'] ?? '') . "</p><p><strong>Subject:</strong> {$subjectText}</p><p><strong>Message:</strong></p><blockquote>{$messageText}</blockquote>";
+    $adminPlain = "New Contact Inquiry:\nName: {$name}\nEmail: {$userEmail}\nSubject: {$subjectText}\nMessage:\n{$data['message']}";
+    $adminAlert = send_email($adminEmail, $adminSubject, $adminHtml, $adminPlain);
+
+    return [
+        'success'      => $userAck['success'] || $adminAlert['success'],
+        'method'       => $userAck['method'] !== 'none' ? $userAck['method'] : $adminAlert['method'],
+        'error'        => $userAck['error'] ?: $adminAlert['error'],
+        'user_result'  => $userAck,
+        'admin_result' => $adminAlert
+    ];
 }

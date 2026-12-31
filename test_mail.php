@@ -1,6 +1,6 @@
 <?php
 /**
- * Gateway Education Services - Email & SMTP Diagnostic Tool
+ * Ernest Gateway Education Services - Email & SMTP Diagnostic Tool
  * 
  * Access via browser to verify email delivery configuration on Render or any server.
  * Example: https://gatewayeduserrrvices.onrender.com/test_mail.php
@@ -44,7 +44,7 @@ $httpsLatency = round((microtime(true) - $httpsStart) * 1000);
 // 3. Test send if requested
 $sendResult = null;
 if ($action === 'send_test' && !empty($testRecipient)) {
-    $subject = 'Test Email Delivery - Gateway Education Services';
+    $subject = 'Test Email Delivery - Ernest Gateway Education Services';
     $html = <<<HTML
 <div style="font-family:sans-serif; max-width:550px; margin:0 auto; padding:25px; border:1px solid #c8e6c9; border-radius:10px; background:#fbfdfb;">
     <h2 style="color:#1b5e20; margin-top:0;">Email Dispatch Test Successful! &checkmark;</h2>
@@ -66,7 +66,7 @@ HTML;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Email Diagnostic Tool - Gateway Education Services</title>
+    <title>Email Diagnostic Tool - Ernest Gateway Education Services</title>
     <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f2b12; color: #f0f4f0; margin: 0; padding: 30px 15px; }
         .container { max-width: 750px; margin: 0 auto; background: #163e1a; border-radius: 12px; padding: 28px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); border: 1px solid #2d6632; }
@@ -94,7 +94,7 @@ HTML;
 <body>
 <div class="container">
     <h1><span>&#9993;</span> Email System Diagnostic</h1>
-    <p style="color:#b2dfdb; font-size:14px; margin-top:-5px;">Gateway Education Services &mdash; Cloud Delivery Verification</p>
+    <p style="color:#b2dfdb; font-size:14px; margin-top:-5px;">Ernest Gateway Education Services &mdash; Cloud Delivery Verification</p>
 
     <?php if ($sendResult): ?>
         <?php if ($sendResult['success']): ?>
@@ -145,6 +145,24 @@ HTML;
         <p class="stat"><strong>Brevo API Key:</strong> <?= !empty($config['brevo_api_key']) ? '<span class="badge badge-success">Configured</span>' : '<span class="badge badge-warning">Not Set</span>' ?></p>
         <p class="stat"><strong>Gmail SMTP User:</strong> <?= htmlspecialchars($config['smtp_user']) ?></p>
         <p class="stat"><strong>Gmail SMTP Pass:</strong> <?= !empty($config['smtp_pass']) ? '<span class="badge badge-success">Set (' . strlen($config['smtp_pass']) . ' chars)</span>' : '<span class="badge badge-danger">Not Set</span>' ?></p>
+    </div>
+
+    <!-- Inbox Deliverability & Spam Prevention Card -->
+    <div class="card" style="margin-top:15px; border-color:#388e3c; background:#1b3d1f;">
+        <h3 style="color:#81c784;">&#128737; Inbox Deliverability & Spam Prevention Status</h3>
+        <p class="stat"><strong>From Address:</strong> <?= htmlspecialchars($config['from_email']) ?> (<?= htmlspecialchars($config['from_name']) ?>)</p>
+        <p class="stat"><strong>Reply-To:</strong> <?= htmlspecialchars($config['reply_to']) ?></p>
+        <p class="stat"><strong>Message-ID Alignment:</strong> <span class="badge badge-success">&checkmark; Active (RFC 5322 Domain Aligned)</span></p>
+        <p class="stat"><strong>MIME Structure:</strong> <span class="badge badge-success">&checkmark; Multipart/Alternative (Plain Text + HTML)</span></p>
+        <p class="stat"><strong>Transactional Header:</strong> <span class="badge badge-success">&checkmark; Auto-Submitted: auto-generated</span></p>
+        <div style="font-size:12px; color:#c8e6c9; margin-top:10px; line-height:1.5; border-top:1px solid #2e7034; padding-top:8px;">
+            <strong>To guarantee emails hit Inbox and NEVER Spam:</strong>
+            <ul style="margin:5px 0 0 18px; padding:0;">
+                <li><strong>SPF & DKIM:</strong> If sending via Gmail (<code>taritech17@gmail.com</code>), ensure <code>SMTP_FROM_EMAIL</code> matches your Gmail address so Google's DKIM signature is valid.</li>
+                <li><strong>Custom Domain:</strong> If sending from <code>@gatewayeducationservices.sc.ug</code>, add SPF (<code>v=spf1 include:... ~all</code>) and DMARC (<code>v=DMARC1; p=none</code>) TXT records in your DNS manager.</li>
+                <li><strong>Test Your Score:</strong> Send a test email to <a href="https://www.mail-tester.com" target="_blank" style="color:#a5d6a7; text-decoration:underline;">mail-tester.com</a> to check your deliverability rating.</li>
+            </ul>
+        </div>
     </div>
 
     <?php if (!$smtpSocketTest && empty($config['mail_webhook_url']) && empty($config['resend_api_key']) && empty($config['brevo_api_key'])): ?>

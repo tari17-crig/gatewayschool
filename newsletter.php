@@ -1,6 +1,6 @@
 <?php
 /**
- * Gateway Education Services - Newsletter Subscription Processor
+ * Ernest Gateway Education Services - Newsletter Subscription Processor
  * Handles newsletter signups, saves to Supabase and local storage backup.
  * Supports both AJAX (JSON) requests and standard form submissions.
  */
@@ -51,7 +51,7 @@ $email = '';
 $contentType = isset($_SERVER["CONTENT_TYPE"]) ? trim($_SERVER["CONTENT_TYPE"]) : '';
 
 if (strpos($contentType, 'application/json') !== false) {
-    $rawInput = file_get_contents('php://input');
+    $rawInput = !empty($GLOBALS['__mock_raw_input']) ? $GLOBALS['__mock_raw_input'] : file_get_contents('php://input');
     $data = json_decode($rawInput, true);
     if (is_array($data) && isset($data['email'])) {
         $email = trim($data['email']);
@@ -134,7 +134,7 @@ if (!$supabaseResult['success'] && $supabaseResult['status'] === 404) {
         'email'           => strtolower($email),
         'phone'           => '',
         'subject'         => 'Newsletter Subscription',
-        'message'         => 'New subscriber for Gateway Education Services newsletter: ' . strtolower($email),
+        'message'         => 'New subscriber for Ernest Gateway Education Services newsletter: ' . strtolower($email),
         'submission_date' => date('c')
     ];
     $supabaseResult = supabase_insert('contacts', $contactsPayload);

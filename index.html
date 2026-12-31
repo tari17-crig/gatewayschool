@@ -4,12 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gateway Education Services - Home</title>
-    <meta name="description" content="Gateway Education Services provides quality education in Uganda with a holistic approach to learning.">
+    <title>Ernest Gateway Education Services - Home</title>
+    <meta name="description" content="Ernest Gateway Education Services provides quality education in Uganda with a holistic approach to learning.">
     <link rel="icon" type="image/png" href="./assets/images/logo-emblem.png">
     <link rel="shortcut icon" href="./favicon.ico" type="image/x-icon">
     <link rel="apple-touch-icon" href="./assets/images/logo-emblem.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./assets/css/index.css">
+    <link rel="stylesheet" href="./assets/css/site-modern.css">
+    <link rel="stylesheet" href="./assets/css/home-modern.css">
     <link rel="stylesheet" href="./assets/css/newsletter.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -25,11 +30,11 @@
                     </div>
                     <div class="info-item">
                         <i class="fas fa-phone-alt"></i>
-                        <span>+256 7098 01 722</span>
+                        <a href="tel:+256709801722" style="color:inherit;text-decoration:none;">+256 7098 01 722</a>
                     </div>
                     <div class="info-item">
                         <i class="fas fa-envelope"></i>
-                        <span>info@gatewayeducationservices.sc.ug</span>
+                        <a href="mailto:info@gatewayeducationservices.sc.ug" style="color:inherit;text-decoration:none;">info@gatewayeducationservices.sc.ug</a>
                     </div>
                 </div>
                 <div class="social-links">
@@ -43,7 +48,7 @@
         <nav class="navbar">
             <div class="container">
                 <a href="index.html" class="logo">
-                    <img src="./assets/images/LOGOO2.png" alt="Gateway Education Services Logo">
+                    <img src="./assets/icons/loogo.png" alt="Ernest Gateway Education Services Logo">
                 </a>
                 <button class="menu-toggle" aria-label="Toggle navigation" onclick="toggleMenu()">
                     <i class="fas fa-bars"></i>
@@ -67,25 +72,37 @@
                 <div class="slide fade">
                     <img src="./assets/images/real.jpg" alt="Students in academic setting">
                     <div class="slide-content">
+                        <span class="slide-badge">EST. 2011 • KAWUKU-BWERENGA, ENTEBBE</span>
                         <h2>Quality Education for a Brighter Future</h2>
-                        <p>Nurturing creative, critical thinkers prepared for an ever-changing world</p>
-                        <a href="addmission.html" class="btn-primary">Enroll Now</a>
+                        <p>Nurturing creative, critical thinkers and ethical young leaders prepared for an interconnected world.</p>
+                        <div class="slide-buttons">
+                            <a href="addmission.html" class="btn-primary">Enroll Now</a>
+                            <a href="aboutus.html" class="btn-secondary">Explore Gateway</a>
+                        </div>
                     </div>
                 </div>
                 <div class="slide fade">
                     <img src="./assets/images/real2.jpg" alt="School building">
                     <div class="slide-content">
+                        <span class="slide-badge">CAMPUS & LEARNING SPACES</span>
                         <h2>State-of-the-Art Facilities</h2>
-                        <p>Providing an excellent learning environment for all students</p>
-                        <a href="Gallery.html" class="btn-primary">View Gallery</a>
+                        <p>Providing modern science, ICT, sports, and library environments that spark curiosity and discovery.</p>
+                        <div class="slide-buttons">
+                            <a href="Gallery.html" class="btn-primary">View Gallery</a>
+                            <a href="contactus.html" class="btn-secondary">Schedule a Visit</a>
+                        </div>
                     </div>
                 </div>
                 <div class="slide fade">
                     <img src="./assets/images/lil.jpg" alt="Classroom setting">
                     <div class="slide-content">
+                        <span class="slide-badge">CHARACTER & TALENT DEVELOPMENT</span>
                         <h2>Holistic Education Approach</h2>
-                        <p>Developing well-rounded individuals through diverse programs</p>
-                        <a href="aboutus.html" class="btn-primary">Learn More</a>
+                        <p>Developing well-rounded individuals through balanced academics, spiritual values, sports, and the creative arts.</p>
+                        <div class="slide-buttons">
+                            <a href="aboutus.html" class="btn-primary">Our Story & Mission</a>
+                            <a href="addmission.html" class="btn-secondary">Join Us Now</a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -104,12 +121,56 @@
             </div>
         </section>
 
+        <!-- Institutional Trust & Key Metrics Strip -->
+        <section class="stats-strip">
+            <div class="container">
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-icon">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number">15+</span>
+                            <span class="stat-label">Years of Educational Leadership (Est. 2011)</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">
+                            <i class="fas fa-award"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number">100%</span>
+                            <span class="stat-label">UNEB Division 1 & First Grade Track Record</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number">1:15</span>
+                            <span class="stat-label">Teacher-Student Mentorship & Care</span>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon">
+                            <i class="fas fa-palette"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-number">10+</span>
+                            <span class="stat-label">Sports, Arts & Co-Curricular Programs</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- About Section -->
         <section class="about-section">
             <div class="container">
                 <div class="about-content">
-                    <h2 class="section-title">About <em>Gateway Education Service</em></h2>
-                    <p>Founded in 2011, Gateway Education Services opened its doors to bring quality education to the people of Uganda. Our passion for education, combined with constant innovation and fresh perspectives, continues to drive our success in nurturing future leaders.</p>
+                    <h2 class="section-title">About <em>Ernest Gateway Education Service</em></h2>
+                    <p>Founded in 2011, Ernest Gateway Education Services opened its doors to bring quality education to the people of Uganda. Our passion for education, combined with constant innovation and fresh perspectives, continues to drive our success in nurturing future leaders.</p>
                     <div class="about-features">
                         <div class="feature-card">
                             <div class="feature-icon">
@@ -141,7 +202,7 @@
                     </div>
                     <div class="holistic-text">
                         <h2 class="section-title">Holistic Education at Gateway</h2>
-                        <p>At Gateway Education Services, we redefine education by placing a strong emphasis on providing a holistic learning experience that goes beyond traditional academics. Our commitment extends to co-curricular, extracurricular, and super-curricular activities, shaping well-rounded individuals equipped with essential life skills and a passion for continuous growth.</p>
+                        <p>At Ernest Gateway Education Services, we redefine education by placing a strong emphasis on providing a holistic learning experience that goes beyond traditional academics. Our commitment extends to co-curricular, extracurricular, and super-curricular activities, shaping well-rounded individuals equipped with essential life skills and a passion for continuous growth.</p>
                         <a href="#" class="btn-primary">Learn More</a>
                     </div>
                 </div>
@@ -236,7 +297,7 @@
             <div class="container">
                 <div class="vh-grid">
                     <div class="vh-large">
-                        <img src="./assets/images/read.jpg" alt="Gateway Education Services campus" loading="lazy">
+                        <img src="./assets/images/read.jpg" alt="Ernest Gateway Education Services campus" loading="lazy">
                     </div>
                     <div class="vh-small">
                         <img src="./assets/images/teach2.jpg" alt="School library interior" loading="lazy">
@@ -271,7 +332,7 @@
                         <img src="./assets/images/pexels-magda-ehlers-pexels-1337382.jpg" alt="Happy students at Gateway" loading="lazy">
                     </div>
                     <div class="why-text">
-                        <p>Welcome to Gateway Education Services, where we ignite curiosity, foster creativity, and empower innovation. Our community is dedicated to inspiring minds and shaping the future.</p>
+                        <p>Welcome to Ernest Gateway Education Services, where we ignite curiosity, foster creativity, and empower innovation. Our community is dedicated to inspiring minds and shaping the future.</p>
                         <ul class="why-list">
                             <li><i class="fas fa-check-circle"></i> Culture of excellence with academic rigor and personal growth</li>
                             <li><i class="fas fa-check-circle"></i> Inspiring educators who are passionate mentors</li>
@@ -330,7 +391,7 @@
             <div class="container">
                 <div class="cta-content">
                     <h2>Ready to Join the Gateway Family?</h2>
-                    <p>Discover how Gateway Education Services can help your child achieve their full potential.</p>
+                    <p>Discover how Ernest Gateway Education Services can help your child achieve their full potential.</p>
                     <div class="cta-buttons">
                         <a href="addmission.html" class="btn-primary">Apply Now</a>
                         <a href="contactus.html" class="btn-secondary">Contact Us</a>
@@ -386,13 +447,15 @@
         </div>
         <div class="footer-bottom">
             <div class="container">
-                <p>&copy; 2024 Gateway Education Services. All rights reserved.</p>
+                <p>&copy; 2024 Ernest Gateway Education Services. All rights reserved.</p>
             </div>
         </div>
     </footer>
 
     <script src="./assets/js/index.js"></script>
     <script src="./assets/js/newsletter.js" defer></script>
+    <script src="./assets/js/ui-enhance.js" defer></script>
+    <script src="./assets/js/dynamic-content.js" defer></script>
 </body>
 
 </html>

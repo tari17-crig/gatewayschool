@@ -1,5 +1,5 @@
 /**
- * Gateway Education Services - Newsletter Subscription Handler
+ * Ernest Gateway Education Services - Newsletter Subscription Handler
  * Provides AJAX submission, real-time validation, loading animations,
  * and accessible feedback states without reloading or jumping the page.
  */

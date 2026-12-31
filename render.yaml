@@ -1,14 +1,30 @@
+# Ernest Gateway Education Services - Render Infrastructure Blueprint
+# Managed multi-environment configuration for Render Cloud Platform
 services:
   - type: web
     name: gatewayeduschool
     env: docker
     plan: free
+    region: oregon
+    branch: main
     dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health.php
+    autoDeploy: true
     envVars:
+      # Supabase Connection Config
       - key: SUPABASE_URL
         value: https://qtvmyjgmgmizeglrunjn.supabase.co
       - key: SUPABASE_KEY
-        value: sb_publishable_CBayUb6GBwKIuKKgDQRW7g_dUVjxmfr
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+
+      # Application Canonical URL
+      - key: SITE_URL
+        value: https://gatewayeduschool.onrender.com
+
+      # Mailer & SMTP Configuration (Google Workspace / Gmail SMTP)
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
@@ -22,9 +38,13 @@ services:
       - key: SMTP_FROM_EMAIL
         value: taritech17@gmail.com
       - key: SMTP_FROM_NAME
-        value: Gateway Education Services
+        value: Ernest Gateway Education Services
       - key: SMTP_REPLY_TO
         value: taritech17@gmail.com
+      - key: ADMIN_EMAIL
+        value: taritech17@gmail.com
+
+      # Outbound HTTPS Email Providers (Port 443 alternatives for cloud containers)
       - key: MAIL_WEBHOOK_URL
         sync: false
       - key: RESEND_API_KEY

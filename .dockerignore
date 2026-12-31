@@ -1,0 +1,34 @@
+# Version control
+.git
+.gitignore
+
+# Environment and secrets
+.env
+.env*.local
+
+# Teamwork and assistant metadata
+.agents
+.gemini
+
+# Continuous integration and local tests
+.github
+tests
+test_runner.php
+test_mail.php
+
+# Documentation and container/deployment manifests
+*.md
+Dockerfile
+docker-compose.yml
+render.yaml
+
+# Local logs and sensitive temporary caches
+*.log
+data/sent_emails.json
+
+# Operating System & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode
+.idea

@@ -1,6 +1,6 @@
-# Gateway Education Services - Supabase Migration Complete ✅
+# Ernest Gateway Education Services - Supabase Migration Complete ✅
 
-Your Gateway Education Services website has been migrated to **Supabase**!
+Your Ernest Gateway Education Services website has been migrated to **Supabase**!
 
 ---
 
@@ -16,7 +16,7 @@ Your Gateway Education Services website has been migrated to **Supabase**!
 | **Database Port** | `5432` |
 | **Database Name** | `postgres` |
 | **Database User** | `postgres` |
-| **Database Password** | `GatewayEdu2026!SecureDb#` |
+| **Database Password** | `[REDACTED_DATABASE_PASSWORD]` |
 | **Dashboard Link** | [Open Supabase Dashboard](https://supabase.com/dashboard/project/qtvmyjgmgmizeglrunjn) |
 
 ---
